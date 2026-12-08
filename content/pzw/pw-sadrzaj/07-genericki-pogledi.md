@@ -215,12 +215,12 @@ knjiznica/
     └── main/
         ├── homepage.html          # početna stranica
         ├── publisher_list.html    # popis izdavača
-        ├── book_list.html         # popis knjiga (zadatak 7.3)
-        ├── book_detail.html       # detalji knjige (zadatak 7.4)
-        ├── books_by_publisher.html  # knjige izdavača (zadatak 7.5)
-        ├── author_list.html       # popis autora (zadatak 7.6)
-        ├── author_detail.html     # detalji autora (zadatak 7.7)
-        └── about.html             # statična stranica (zadatak 7.8)
+        ├── book_list.html         # popis knjiga (zadatak 7.5)
+        ├── book_detail.html       # detalji knjige (zadatak 7.7)
+        ├── books_by_publisher.html  # knjige izdavača (zadatak 7.9)
+        ├── author_list.html       # popis autora (zadatak 7.10)
+        ├── author_detail.html     # detalji autora (zadatak 7.11)
+        └── about.html             # statična stranica (zadatak 7.12)
 ```
 
 Osnovni predložak:
@@ -446,6 +446,30 @@ urlpatterns = [
 
 Pokrenite poslužitelj i provjerite ispis izdavača na adresi `http://127.0.0.1:8000/izdavaci/`.
 
+{: .zadatak-title }
+> Zadatak 7.3 · Konvencije pogleda `ListView`
+>
+> 1. U predlošku `publisher_list.html` zamijenite `object_list` s `publisher_list` i provjerite da je ispis ostao isti.
+> 2. Privremeno preimenujte datoteku `publisher_list.html` u `izdavaci.html` i osvježite stranicu. Koju grešku dobivate i koje ime predloška Django traži?
+> 3. Bez vraćanja starog imena datoteke popravite pogled tako da koristi predložak `izdavaci.html`. Na kraju vratite izvorno ime datoteke i uklonite promjenu iz pogleda.
+
+<details class="rjesenje" markdown="block">
+<summary>Rješenje zadatka 7.3</summary>
+
+Oba imena pokazuju na isti popis, pa je ispis jednak.
+
+Bez predloška Django javlja grešku `TemplateDoesNotExist` s imenom `main/publisher_list.html`. Na stranici s greškom (uz `DEBUG = True`) navedeni su i svi direktoriji u kojima je predložak tražen.
+
+Predložak zadajemo atributom `template_name`:
+
+``` python
+class PublisherList(ListView):
+    model = Publisher
+    template_name = "main/izdavaci.html"
+```
+
+</details>
+
 ### Najčešći atributi
 
 | Atribut | Značenje | Primjer |
@@ -458,19 +482,46 @@ Pokrenite poslužitelj i provjerite ispis izdavača na adresi `http://127.0.0.1:
 | `paginate_by` | broj objekata po stranici | `paginate_by = 10` |
 | `allow_empty` | ako je `False`, prazan popis vraća 404 | `allow_empty = False` |
 
+{: .zadatak-title }
+> Zadatak 7.4 · Atributi pogleda `ListView`
+>
+> 1. Postavite u pogledu `PublisherList` atribut `context_object_name = "izdavaci"` i prilagodite predložak. Radi li u predlošku i dalje `publisher_list`? A `object_list`?
+> 2. Atributom `ordering` poredajte izdavače prema državi, a unutar iste države prema imenu.
+> 3. Uklonite `context_object_name` iz pogleda i vratite predložak na `publisher_list`, jer ga zadaci u nastavku pretpostavljaju.
+
+<details class="rjesenje" markdown="block">
+<summary>Rješenje zadatka 7.4</summary>
+
+``` python
+class PublisherList(ListView):
+    model = Publisher
+    context_object_name = "izdavaci"
+    ordering = ["country", "name"]
+```
+
+{% raw %}
+``` django
+{% for publisher in izdavaci %}
+```
+{% endraw %}
+
+Kada je zadan `context_object_name`, popis je dostupan pod tim imenom i kao `object_list`, ali **ne** i kao `publisher_list`. Atribut `ordering` u pogledu ima prednost pred poretkom iz klase `Meta` modela.
+
+</details>
+
 ### Straničenje
 
 Kada je postavljen atribut `paginate_by`, `ListView` prikazuje samo jednu stranicu popisa, a broj stranice čita iz parametra `page` u adresi (`/knjige/?page=2`). Predložak tada dobiva i varijable `page_obj` (trenutna stranica) i `is_paginated` (ima li popis više od jedne stranice).
 
 {: .zadatak-title }
-> Zadatak 7.3 · Popis knjiga sa straničenjem
+> Zadatak 7.5 · Popis knjiga sa straničenjem
 >
 > 1. Napravite pogled `BookList` na adresi `knjige/` koji prikazuje 5 knjiga po stranici. Autora i izdavača dohvatite istim upitom (`select_related`).
 > 2. U predlošku `book_list.html` za svaku knjigu ispišite naslov, autora i prvih 40 riječi sažetka.
 > 3. Ispod popisa dodajte navigaciju na prethodnu i sljedeću stranicu te broj trenutne stranice.
 
 <details class="rjesenje" markdown="block">
-<summary>Rješenje zadatka 7.3</summary>
+<summary>Rješenje zadatka 7.5</summary>
 
 `main/views.py`
 {: .datoteka }
@@ -531,6 +582,25 @@ S podacima iz zadatka 7.2 popis ima dvije stranice. Knjige su poredane od najnov
 
 </details>
 
+{: .zadatak-title }
+> Zadatak 7.6 · Granice straničenja
+>
+> Posjetite redom adrese `/knjige/?page=2`, `/knjige/?page=3`, `/knjige/?page=abc` i `/knjige/?page=last`. Što se prikazuje u svakom slučaju? Zatim privremeno postavite `paginate_by = 20` i objasnite zašto je navigacija nestala.
+
+<details class="rjesenje" markdown="block">
+<summary>Rješenje zadatka 7.6</summary>
+
+| Adresa | Rezultat |
+| ------ | -------- |
+| `?page=2` | druga stranica (4 knjige) |
+| `?page=3` | 404, stranica ne postoji |
+| `?page=abc` | 404, broj stranice nije broj |
+| `?page=last` | posljednja stranica, `ListView` posebno prepoznaje vrijednost `last` |
+
+S `paginate_by = 20` sve knjige stanu na jednu stranicu, pa je `is_paginated` jednak `False` i blok s navigacijom se ne prikazuje.
+
+</details>
+
 ## Pogled `DetailView`
 
 `DetailView` prikazuje jedan objekt. Objekt pronalazi prema argumentu `pk` (ili `slug`) iz URL-a, a ako objekt ne postoji, sam vraća 404.
@@ -556,14 +626,14 @@ path("knjige/<int:pk>/", views.BookDetail.as_view(), name="book_detail"),
 Predložak se po konvenciji zove `main/book_detail.html`, a objekt je u njemu dostupan kao `object` i kao `book`.
 
 {: .zadatak-title }
-> Zadatak 7.4 · Detalji knjige
+> Zadatak 7.7 · Detalji knjige
 >
 > 1. Napravite predložak `book_detail.html` koji prikazuje naslov, autora, izdavača, datum izdanja i cijeli sažetak knjige. Ako knjiga nema izdavača, ispišite "nepoznat".
 > 2. Naslov stranice u pregledniku neka bude naslov knjige.
 > 3. Naslove na popisu knjiga pretvorite u poveznice na stranicu s detaljima. Iskoristite metodu `get_absolute_url()`.
 
 <details class="rjesenje" markdown="block">
-<summary>Rješenje zadatka 7.4</summary>
+<summary>Rješenje zadatka 7.7</summary>
 
 `templates/main/book_detail.html`
 {: .datoteka }
@@ -591,6 +661,28 @@ U `templates/main/book_list.html` naslov knjige zamijenite poveznicom:
 <h4><a href="{{ book.get_absolute_url }}">{{ book.title }}</a></h4>
 ```
 {% endraw %}
+
+</details>
+
+{: .zadatak-title }
+> Zadatak 7.8 · `DetailView` i argumenti iz URL-a
+>
+> 1. Posjetite `/knjige/999/` i `/knjige/abc/`. Oba odgovora su 404, ali poruke na stranici s greškom razlikuju se. Zašto?
+> 2. U URL uzorku za detalje knjige zamijenite `<int:pk>` s `<int:id>`. Koja se greška javlja?
+> 3. Popravite pogled tako da radi s argumentom `id`, a zatim vratite `pk`.
+
+<details class="rjesenje" markdown="block">
+<summary>Rješenje zadatka 7.8</summary>
+
+Adresa `/knjige/999/` odgovara URL uzorku, pa se poziva `BookDetail`, koji ne pronalazi knjigu i podiže `Http404`. Adresa `/knjige/abc/` ne odgovara nijednom uzorku jer pretvornik `int` ne prihvaća slova, pa pogled uopće nije pozvan, a stranica s greškom ispisuje popis isprobanih uzoraka.
+
+S `<int:id>` pogled javlja `AttributeError`: *Generic detail view BookDetail must be called with either an object pk or a slug in the URLconf.* `DetailView` po zadanim postavkama traži argument `pk`. Ime argumenta mijenjamo atributom `pk_url_kwarg`:
+
+``` python
+class BookDetail(DetailView):
+    model = Book
+    pk_url_kwarg = "id"
+```
 
 </details>
 
@@ -632,14 +724,14 @@ path("izdavaci/<str:publisher>/", views.PublisherBookList.as_view(), name="publi
 ```
 
 {: .zadatak-title }
-> Zadatak 7.5 · Knjige izdavača
+> Zadatak 7.9 · Knjige izdavača
 >
 > 1. Stvorite predložak `books_by_publisher.html` koji ispisuje ime izdavača i naslove svih knjiga tog izdavača kao poveznice na detalje knjige.
 > 2. Na popisu izdavača ime svakog izdavača pretvorite u poveznicu na njegove knjige.
 > 3. Posjetite adresu nepostojećeg izdavača, npr. `/izdavaci/Nepostojeći/`. Što se dogodi i zašto?
 
 <details class="rjesenje" markdown="block">
-<summary>Rješenje zadatka 7.5</summary>
+<summary>Rješenje zadatka 7.9</summary>
 
 `templates/main/books_by_publisher.html`
 {: .datoteka }
@@ -683,7 +775,7 @@ Za nepostojećeg izdavača `get_object_or_404()` podiže `Http404`, pa dobivamo 
 Isti predložak možemo koristiti za više pogleda. Pogled za knjige jednog autora koristit će predložak `book_list.html`, a naslov stranice mijenjat ćemo prema tome je li predlošku poslan autor.
 
 {: .zadatak-title }
-> Zadatak 7.6 · Autori i njihove knjige
+> Zadatak 7.10 · Autori i njihove knjige
 >
 > 1. Napravite pogled `AuthorList` (`autori/`) za popis svih autora i predložak `author_list.html` koji za svakog autora ispisuje ime, grad i državu.
 > 2. Napravite pogled `AuthorBookList` koji prikazuje sve knjige autora čiji je primarni ključ zadan u URL-u (`autori/<int:pk>/knjige/`). Iskoristite postojeći predložak `book_list.html`.
@@ -691,7 +783,7 @@ Isti predložak možemo koristiti za više pogleda. Pogled za knjige jednog auto
 > 4. Na popisu autora i na popisu knjiga dodajte poveznice na knjige pojedinog autora.
 
 <details class="rjesenje" markdown="block">
-<summary>Rješenje zadatka 7.6</summary>
+<summary>Rješenje zadatka 7.10</summary>
 
 `main/views.py`
 {: .datoteka }
@@ -765,14 +857,14 @@ Pogled `BookList` ne šalje varijablu `author`, pa uvjet nije ispunjen i naslov 
 </details>
 
 {: .zadatak-title }
-> Zadatak 7.7 · Detalji autora
+> Zadatak 7.11 · Detalji autora
 >
 > 1. Napravite pogled `AuthorDetail` na adresi `autori/<int:pk>/` (ime URL-a `author_detail`, kako ga koristi `get_absolute_url()`).
 > 2. Napravite predložak `author_detail.html` koji prikazuje podatke o autoru i popis njegovih knjiga koristeći `author.books.all`. Datum smrti prikažite samo ako je poznat.
 > 3. Ime autora na popisu autora i na stranici s detaljima knjige pretvorite u poveznicu na detalje autora.
 
 <details class="rjesenje" markdown="block">
-<summary>Rješenje zadatka 7.7</summary>
+<summary>Rješenje zadatka 7.11</summary>
 
 `main/views.py`
 {: .datoteka }
@@ -856,13 +948,13 @@ urlpatterns = [
 ```
 
 {: .zadatak-title }
-> Zadatak 7.8 · Stranica "O nama"
+> Zadatak 7.12 · Stranica "O nama"
 >
 > 1. Stvorite predložak `about.html` s kratkim opisom knjižnice. Predložak neka nasljeđuje osnovni predložak.
 > 2. Dodajte stavku "O nama" u izbornik osnovnog predloška.
 
 <details class="rjesenje" markdown="block">
-<summary>Rješenje zadatka 7.8</summary>
+<summary>Rješenje zadatka 7.12</summary>
 
 `templates/main/about.html`
 {: .datoteka }
@@ -890,6 +982,63 @@ U izbornik u `templates/base_generic.html` dodajemo:
 
 </details>
 
+`TemplateView` može predlošku poslati i nepromjenjive podatke argumentom `extra_context`:
+
+``` python
+path(
+    "o-nama/",
+    TemplateView.as_view(template_name="main/about.html", extra_context={"email": "knjiznica@example.com"}),
+    name="about",
+),
+```
+
+{: .zadatak-title }
+> Zadatak 7.13 · Stranica "O nama" s podacima iz baze
+>
+> 1. Ispišite na stranici "O nama" adresu e-pošte poslanu kroz `extra_context`.
+> 2. Na stranici prikažite i ukupan broj knjiga u knjižnici. Za to napravite klasu `AboutView` koja nasljeđuje `TemplateView` i nadjačava `get_context_data()`.
+> 3. Zašto broj knjiga ne bismo poslali kao `extra_context={"num_books": Book.objects.count()}` u `urls.py`?
+
+<details class="rjesenje" markdown="block">
+<summary>Rješenje zadatka 7.13</summary>
+
+`main/views.py`
+{: .datoteka }
+
+``` python
+from django.views.generic import TemplateView
+
+
+class AboutView(TemplateView):
+    template_name = "main/about.html"
+    extra_context = {"email": "knjiznica@example.com"}
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["num_books"] = Book.objects.count()
+        return context
+```
+
+`main/urls.py`
+{: .datoteka }
+
+``` python
+path("o-nama/", views.AboutView.as_view(), name="about"),
+```
+
+U `templates/main/about.html` dodajemo:
+
+{% raw %}
+``` django
+<p>U knjižnici je trenutno {{ num_books }} knjiga.</p>
+<p>Kontakt: {{ email }}</p>
+```
+{% endraw %}
+
+Datoteka `urls.py` izvršava se samo jednom, pri pokretanju poslužitelja. Izraz `Book.objects.count()` bi se tada izračunao jednom i stranica bi prikazivala isti broj dok se poslužitelj ne pokrene ponovno. Metoda `get_context_data()` poziva se za svaki zahtjev, pa je broj uvijek točan.
+
+</details>
+
 ## Kako radi generički pogled
 
 Generički pogled je klasa čije metode Django poziva određenim redoslijedom. Za `ListView` to je pojednostavljeno:
@@ -904,6 +1053,44 @@ Mi nadjačavamo samo korake koji nam trebaju, kao što smo učinili s `get_query
 
 {: .upozorenje }
 > Pri nadjačavanju `get_context_data()` uvijek najprije pozovite `super().get_context_data(**kwargs)`. Bez toga predložak ostaje bez popisa objekata i varijabli za straničenje.
+
+{: .zadatak-title }
+> Zadatak 7.14 · Redoslijed poziva metoda
+>
+> 1. U pogledu `AuthorBookList` nadjačajte i metodu `get_template_names()` tako da samo pozove metodu roditeljske klase. U `get_queryset()`, `get_context_data()` i `get_template_names()` dodajte `print()` s imenom metode, otvorite knjige jednog autora i pogledajte ispis u terminalu.
+> 2. Što bi se dogodilo da se `self.author` postavlja u `get_context_data()`, a čita u `get_queryset()`?
+> 3. U `get_context_data()` privremeno zamijenite `context = super().get_context_data(**kwargs)` s `context = {}`. Što se prikazuje na stranici?
+
+<details class="rjesenje" markdown="block">
+<summary>Rješenje zadatka 7.14</summary>
+
+``` python
+class AuthorBookList(ListView):
+    template_name = "main/book_list.html"
+
+    def get_queryset(self):
+        print("get_queryset")
+        self.author = get_object_or_404(Author, pk=self.kwargs["pk"])
+        return Book.objects.filter(author=self.author).select_related("author")
+
+    def get_context_data(self, **kwargs):
+        print("get_context_data")
+        context = super().get_context_data(**kwargs)
+        context["author"] = self.author
+        return context
+
+    def get_template_names(self):
+        print("get_template_names")
+        return super().get_template_names()
+```
+
+U terminalu se ispisuje `get_queryset`, `get_context_data`, `get_template_names`, kao u popisu koraka iznad.
+
+`get_queryset()` se poziva prije `get_context_data()`, pa bi pokušaj čitanja `self.author` u `get_queryset()` završio greškom `AttributeError`. Zato atribut postavljamo u metodi koja se poziva prva.
+
+S `context = {}` predložak dobiva samo varijablu `author`. Nema popisa `book_list` ni varijabli za straničenje, pa se ispisuje naslov s imenom autora i poruka "Nema knjiga.".
+
+</details>
 
 ## Šalabahter
 
@@ -940,13 +1127,13 @@ Mi nadjačavamo samo korake koji nam trebaju, kao što smo učinili s `get_query
 {: #zadaci }
 
 {: .zadatak-title }
-> Zadatak 7.9 · Straničenje autora
+> Zadatak 7.15 · Straničenje autora
 >
 > 1. Na popisu autora prikažite 3 autora po stranici.
 > 2. Navigaciju po stranicama izdvojite u zaseban predložak `_paginacija.html` i uključite ga i u popis autora i u popis knjiga.
 
 <details class="rjesenje" markdown="block">
-<summary>Rješenje zadatka 7.9</summary>
+<summary>Rješenje zadatka 7.15</summary>
 
 `main/views.py`
 {: .datoteka }
@@ -977,7 +1164,7 @@ class AuthorList(ListView):
 {% endraw %}
 
 {% raw %}
-Oznaka `{% querystring %}` (od Djanga 5.1) slaže upitni niz iz trenutne adrese i mijenja samo navedeni parametar. Za razliku od `?page=...`, zadržava ostale parametre, što će nam trebati u [zadatku 7.13](#zadaci).
+Oznaka `{% querystring %}` (od Djanga 5.1) slaže upitni niz iz trenutne adrese i mijenja samo navedeni parametar. Za razliku od `?page=...`, zadržava ostale parametre, što će nam trebati u [zadatku 7.19](#zadaci).
 {% endraw %}
 
 U `templates/main/author_list.html` iza petlje, a u `templates/main/book_list.html` umjesto cijelog bloka `{% raw %}{% if is_paginated %}{% endraw %}` dodajemo:
@@ -993,12 +1180,12 @@ Uključeni predložak vidi sve varijable konteksta, pa mu `page_obj` i `is_pagin
 </details>
 
 {: .zadatak-title }
-> Zadatak 7.10 · Knjige istog izdavača
+> Zadatak 7.16 · Knjige istog izdavača
 >
 > Na stranici s detaljima knjige dodajte poveznicu na sve knjige istog izdavača. Za knjigu bez izdavača poveznicu nemojte prikazati.
 
 <details class="rjesenje" markdown="block">
-<summary>Rješenje zadatka 7.10</summary>
+<summary>Rješenje zadatka 7.16</summary>
 
 U `templates/main/book_detail.html` iza retka s izdavačem dodajemo:
 
@@ -1015,14 +1202,14 @@ Bez uvjeta bi za knjigu "Gospoda Glembajevi" oznaka `url` dobila praznu vrijedno
 </details>
 
 {: .zadatak-title }
-> Zadatak 7.11 · Najnovije knjige i hrvatski izdavači
+> Zadatak 7.17 · Najnovije knjige i hrvatski izdavači
 >
 > 1. Napravite pogled `RecentBookList` na adresi `knjige/nove/` koji prikazuje 5 najnovijih knjiga.
 > 2. Napravite pogled `CroatianPublisherList` na adresi `izdavaci/hrvatski/` koji prikazuje samo izdavače iz Hrvatske.
 > 3. Objasnite zašto `izdavaci/hrvatski/` mora biti u `urls.py` ispred `izdavaci/<str:publisher>/`, a za `knjige/nove/` i `knjige/<int:pk>/` redoslijed nije bitan.
 
 <details class="rjesenje" markdown="block">
-<summary>Rješenje zadatka 7.11</summary>
+<summary>Rješenje zadatka 7.17</summary>
 
 `main/views.py`
 {: .datoteka }
@@ -1060,12 +1247,12 @@ Usput, izdavač koji se zaista zove "hrvatski" više ne bi imao dostupnu stranic
 </details>
 
 {: .zadatak-title }
-> Zadatak 7.12 · Izdavači s najviše knjiga
+> Zadatak 7.18 · Izdavači s najviše knjiga
 >
 > Na početnu stranicu dodajte popis 3 izdavača s najviše knjiga i uz svakog ispišite broj knjiga. Koristite `annotate` i `Count`.
 
 <details class="rjesenje" markdown="block">
-<summary>Rješenje zadatka 7.12</summary>
+<summary>Rješenje zadatka 7.18</summary>
 
 `main/views.py`
 {: .datoteka }
@@ -1107,14 +1294,14 @@ Ime `books` je `related_name` veze `Book.publisher`. Drugi kriterij poretka (`na
 </details>
 
 {: .zadatak-title }
-> Zadatak 7.13 · Pretraga knjiga po naslovu
+> Zadatak 7.19 · Pretraga knjiga po naslovu
 >
 > 1. Iznad popisa knjiga dodajte polje za pretragu. Upisani pojam neka se šalje u adresi kao parametar `q` (`/knjige/?q=zagreb`).
 > 2. Pogled `BookList` neka prikazuje samo knjige čiji naslov sadrži zadani pojam, bez obzira na velika i mala slova. Bez pojma neka prikazuje sve knjige.
 > 3. Upisani pojam neka ostane u polju nakon pretrage, a straničenje neka radi i za rezultate pretrage.
 
 <details class="rjesenje" markdown="block">
-<summary>Rješenje zadatka 7.13</summary>
+<summary>Rješenje zadatka 7.19</summary>
 
 Argumenti iz URL uzorka nalaze se u `self.kwargs`, a parametri iz upitnog niza (dio adrese iza `?`) u `self.request.GET`.
 
@@ -1151,7 +1338,7 @@ U `templates/main/book_list.html` ispod naslova dodajemo:
 {% endraw %}
 
 {% raw %}
-Atribut `action` šalje pretragu uvijek na popis svih knjiga, i kada se predložak koristi za knjige jednog autora. Ako ste u zadatku 7.9 navigaciju izdvojili u `_paginacija.html` s oznakom `{% querystring %}`, parametar `q` zadržava se pri prelasku na sljedeću stranicu bez dodatnih izmjena. S poveznicama oblika `?page=...` pretraga bi se na drugoj stranici izgubila.
+Atribut `action` šalje pretragu uvijek na popis svih knjiga, i kada se predložak koristi za knjige jednog autora. Ako ste u zadatku 7.15 navigaciju izdvojili u `_paginacija.html` s oznakom `{% querystring %}`, parametar `q` zadržava se pri prelasku na sljedeću stranicu bez dodatnih izmjena. S poveznicama oblika `?page=...` pretraga bi se na drugoj stranici izgubila.
 {% endraw %}
 
 {: .napomena }
@@ -1160,13 +1347,13 @@ Atribut `action` šalje pretragu uvijek na popis svih knjiga, i kada se predlož
 </details>
 
 {: .zadatak-title }
-> Zadatak 7.14 · Knjige po godini izdanja
+> Zadatak 7.20 · Knjige po godini izdanja
 >
 > 1. Napravite pogled koji na adresi `knjige/godina/<int:godina>/` prikazuje knjige izdane zadane godine. Iskoristite predložak `book_list.html` i u naslovu ispišite godinu.
 > 2. Ako te godine nije izdana nijedna knjiga, pogled neka vrati odgovor 404.
 
 <details class="rjesenje" markdown="block">
-<summary>Rješenje zadatka 7.14</summary>
+<summary>Rješenje zadatka 7.20</summary>
 
 `main/views.py`
 {: .datoteka }
