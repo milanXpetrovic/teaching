@@ -10,14 +10,6 @@ nav_exclude: false
 ---
 
 # Generiranje testnih podataka i upravljanje bazom
-{: .no_toc }
-
-<details open markdown="block">
-  <summary>Sadržaj</summary>
-  {: .text-delta }
-1. TOC
-{:toc}
-</details>
 
 ## Zašto testni podaci
 
