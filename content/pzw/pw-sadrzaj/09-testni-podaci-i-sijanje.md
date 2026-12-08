@@ -34,9 +34,6 @@ $ python -m pip install factory_boy
 
 Kada je paket instaliran, potrebno je stvoriti klase koje automatski stvaraju objekte s nasumičnim podacima. Detaljnije o funkcionalnosti možete pronaći u [službenoj dokumentaciji](https://factoryboy.readthedocs.io/).
 
-{: .zadatak }
-> Unutar aplikacije `main` stvorite datoteku `factories.py`.
-
 Datoteka `main/factories.py` služi kao predložak za popunjavanje modela iz `main/models.py`. Primijetit ćete sličnost u stilu pisanja klasa: za svaki model definiramo odgovarajuću tvornicu (engl. *factory*).
 
 ``` python
@@ -92,8 +89,7 @@ class BookFactory(DjangoModelFactory):
 {: .napomena }
 > Za `DateField` koristimo `date_between` koji vraća datum. Faker `date_time` vraća datum i vrijeme, što za `DateField` nije prikladno.
 
-{: .zadatak }
-> Isprobajte tvornice u ljusci. Prije pokretanja ljuske provjerite jesu li primijenjene sve migracije.
+Tvornice isprobavamo u ljusci. Prije pokretanja ljuske provjerite jesu li primijenjene sve migracije.
 
 ``` shell
 $ python manage.py shell
@@ -111,47 +107,47 @@ $ python manage.py shell
 >>> AuthorFactory.build()                # objekt koji NIJE spremljen u bazu
 ```
 
-{: .zadatak }
-> Provjerite u administratorskom sučelju jesu li podaci generirani tvornicama spremljeni u bazu.
+{: .zadatak-title }
+> Zadatak 9.1 · Tvornice u ljusci
+>
+> 1. Stvorite datoteku `main/factories.py` s tvornicama iz primjera, isprobajte ih u ljusci i provjerite u administratorskom sučelju jesu li objekti spremljeni u bazu.
+> 2. Prebrojite autore (`Author.objects.count()`), stvorite pet knjiga naredbom `BookFactory.create_batch(5)` i ponovno prebrojite autore. Koliko je novih autora nastalo i zašto?
+> 3. Stvorite pet knjiga tako da ne nastane nijedan novi autor.
+> 4. Pozovite dvaput `PublisherFactory(name="Algoritam")` i usporedite primarne ključeve dobivenih objekata. Isto ponovite s `AuthorFactory(name="Ivo Andrić")`. Objasnite razliku.
 
-{: .zadatak }
-> U ljusci prebrojite autore (`Author.objects.count()`), zatim stvorite pet knjiga naredbom `BookFactory.create_batch(5)` i ponovno prebrojite autore. Koliko je novih autora nastalo i zašto? Kako biste stvorili pet knjiga, a da ne nastane nijedan novi autor?
+<details class="rjesenje" markdown="block">
+<summary>Rješenje zadatka 9.1</summary>
 
-**Rješenje zadatka.** Nastalo je pet novih autora jer `SubFactory` za svaku knjigu stvara novog autora. Ako autora zadamo sami, `SubFactory` se ne koristi:
+Nastalo je pet novih autora jer `SubFactory` za svaku knjigu stvara novog autora. Ako autora zadamo sami, `SubFactory` se ne koristi:
 
 ``` python
+>>> from main.models import Author
 >>> a = Author.objects.first()
 >>> BookFactory.create_batch(5, author=a)
 ```
 
-{: .zadatak }
-> Pozovite dvaput `PublisherFactory(name="Algoritam")` i usporedite primarne ključeve dobivenih objekata. Isto ponovite s `AuthorFactory(name="Ivo Andrić")`. Objasnite razliku.
+Izdavač ima oba puta isti `pk` jer `django_get_or_create = ("name",)` pronalazi postojeći zapis. `AuthorFactory` nema tu postavku, pa nastaju dva različita autora istog imena.
 
-**Rješenje zadatka.** Izdavač ima oba puta isti `pk` jer `django_get_or_create = ("name",)` pronalazi postojeći zapis. `AuthorFactory` nema tu postavku, pa nastaju dva različita autora istog imena.
+</details>
 
-{: .zadatak }
-> Faker `sentence` vraća rečenicu s točkom na kraju, pa naslovi knjiga izgledaju kao "Kuća na kraju ulice.". Promijenite `BookFactory` tako da naslov nema točku na kraju.
+{: .zadatak-title }
+> Zadatak 9.2 · Doradite tvornice
+>
+> 1. Faker `sentence` vraća rečenicu s točkom na kraju, pa naslovi knjiga izgledaju kao "Kuća na kraju ulice.". Promijenite `BookFactory` tako da naslov nema točku na kraju.
+> 2. Dodajte u `AuthorFactory` polje `date_of_death` koje je uvijek nakon datuma rođenja. Pomoć: `factory.LazyAttribute` dobiva objekt koji se stvara, pa može koristiti već generirani `date_of_birth`.
 
-**Rješenje zadatka.** `factory.LazyFunction` poziva zadanu funkciju za svaki novi objekt:
+<details class="rjesenje" markdown="block">
+<summary>Rješenje zadatka 9.2</summary>
 
-``` python
-from faker import Faker
-
-fake = Faker("hr_HR")
-
-
-class BookFactory(DjangoModelFactory):
-    ...
-    title = factory.LazyFunction(lambda: fake.sentence(nb_words=4).rstrip("."))
-```
-
-{: .zadatak }
-> Neki autori u bazi trebaju imati i datum smrti. Dodajte u `AuthorFactory` polje `date_of_death` koje je **uvijek nakon** datuma rođenja. Pomoć: `factory.LazyAttribute` dobiva objekt koji se stvara, pa može koristiti već generirani `date_of_birth`.
-
-**Rješenje zadatka.**
+`main/factories.py`
+{: .datoteka }
 
 ``` python
 from datetime import timedelta
+
+from faker import Faker
+
+fake = Faker("hr_HR")
 
 
 class AuthorFactory(DjangoModelFactory):
@@ -159,9 +155,16 @@ class AuthorFactory(DjangoModelFactory):
     date_of_death = factory.LazyAttribute(
         lambda o: o.date_of_birth + timedelta(days=365 * 70)
     )
+
+
+class BookFactory(DjangoModelFactory):
+    ...
+    title = factory.LazyFunction(lambda: fake.sentence(nb_words=4).rstrip("."))
 ```
 
-Ako želite da samo neki autori imaju datum smrti, pogledajte `factory.Maybe` u [dokumentaciji](https://factoryboy.readthedocs.io/en/stable/reference.html#maybe).
+`factory.LazyFunction` poziva zadanu funkciju za svaki novi objekt, a `factory.LazyAttribute` uz to dobiva i objekt koji se stvara. Ako želite da samo neki autori imaju datum smrti, pogledajte `factory.Maybe` u [dokumentaciji](https://factoryboy.readthedocs.io/en/stable/reference.html#maybe).
+
+</details>
 
 ## Vlastita naredba u `manage.py`
 
@@ -227,8 +230,7 @@ class Command(BaseCommand):
 
 Dekorator `@transaction.atomic` označava da se cijela metoda `handle()` izvršava kao jedna transakcija ([detaljnije o modulu transaction](https://docs.djangoproject.com/en/6.1/topics/db/transactions/)). Ako se u bilo kojem trenutku dogodi greška, sve promjene se poništavaju i baza ostaje kakva je bila. Nikad ne ostanemo sa "pola obrisanom" bazom.
 
-{: .zadatak }
-> Isprobajte stvorenu naredbu, a zatim provjerite unesene podatke u administratorskom sučelju i na popisu knjiga.
+Isprobajte stvorenu naredbu, a zatim provjerite unesene podatke u administratorskom sučelju i na popisu knjiga.
 
 ``` shell
 $ python manage.py setup_test_data
@@ -239,49 +241,66 @@ $ python manage.py help setup_test_data
 {: .upozorenje }
 > Naredba briše **sve** knjige, autore i izdavače. Namijenjena je isključivo razvojnoj bazi.
 
-{: .zadatak }
-> Broj izdavača je u naredbi fiksno postavljen na 5. Dodajte argument `--publishers` (zadana vrijednost 5) i ispišite i broj izdavača u završnoj poruci.
+{: .zadatak-title }
+> Zadatak 9.3 · Proširenje naredbe `setup_test_data`
+>
+> 1. Broj izdavača je u naredbi fiksno postavljen na 5. Dodajte argument `--publishers` (zadana vrijednost 5) i ispišite broj izdavača u završnoj poruci.
+> 2. Pokrenite `python manage.py setup_test_data --authors 0`. Što se dogodilo i jesu li stari podaci obrisani? Dodajte provjeru koja u tom slučaju prekida naredbu razumljivom porukom.
+> 3. Dodajte argument `--keep` koji preskače brisanje postojećih podataka. Pokrenite naredbu dvaput s `--keep` i provjerite broj knjiga u bazi.
 
-**Rješenje zadatka.**
+<details class="rjesenje" markdown="block">
+<summary>Rješenje zadatka 9.3</summary>
+
+`main/management/commands/setup_test_data.py`
+{: .datoteka }
 
 ``` python
+import random
+
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
+
+from main.factories import AuthorFactory, BookFactory, PublisherFactory
+from main.models import Author, Book, Publisher
+
+
+class Command(BaseCommand):
+    help = "Briše postojeće i generira nove testne podatke"
+
     def add_arguments(self, parser):
-        ...
+        parser.add_argument("--authors", type=int, default=10, help="broj autora")
+        parser.add_argument("--books", type=int, default=100, help="broj knjiga")
         parser.add_argument("--publishers", type=int, default=5, help="broj izdavača")
+        parser.add_argument("--keep", action="store_true", help="ne briši postojeće podatke")
 
     @transaction.atomic
     def handle(self, *args, **options):
-        ...
-        publishers = PublisherFactory.create_batch(options["publishers"])
-```
-
-{: .zadatak }
-> Pokrenite `python manage.py setup_test_data --authors 0`. Što se dogodilo? Dodajte na početak metode `handle()` provjeru koja u tom slučaju prekida naredbu razumljivom porukom.
-
-**Rješenje zadatka.** `random.choice()` iz praznog popisa baca `IndexError`. Zahvaljujući `@transaction.atomic`, brisanje starih podataka je poništeno. Grešku naredbe javljamo iznimkom `CommandError`:
-
-``` python
-from django.core.management.base import BaseCommand, CommandError
-
-...
-    def handle(self, *args, **options):
         if options["authors"] < 1 or options["publishers"] < 1:
             raise CommandError("Potreban je barem jedan autor i jedan izdavač.")
-```
 
-{: .zadatak }
-> Dodajte naredbi argument `--keep` koji preskače brisanje postojećih podataka. Pokrenite naredbu dvaput s `--keep` i provjerite broj knjiga u bazi.
-
-**Rješenje zadatka.**
-
-``` python
-        parser.add_argument("--keep", action="store_true", help="ne briši postojeće podatke")
-        ...
         if not options["keep"]:
             self.stdout.write("Brisanje starih podataka...")
             for model in [Book, Author, Publisher]:
                 model.objects.all().delete()
+
+        self.stdout.write("Stvaranje novih podataka...")
+        publishers = PublisherFactory.create_batch(options["publishers"])
+        authors = AuthorFactory.create_batch(options["authors"])
+
+        for _ in range(options["books"]):
+            BookFactory(author=random.choice(authors), publisher=random.choice(publishers))
+
+        self.stdout.write(self.style.SUCCESS(
+            f"Stvoreno {options['publishers']} izdavača, {options['authors']} autora "
+            f"i {options['books']} knjiga."
+        ))
 ```
+
+S `--authors 0` funkcija `random.choice()` dobiva prazan popis i baca `IndexError`. Stari podaci nisu obrisani jer `@transaction.atomic` poništava cijelu transakciju, pa i brisanje. Grešku naredbe javljamo iznimkom `CommandError`, koja ispisuje samo poruku, bez cijelog ispisa greške.
+
+S `--keep` se pri svakom pokretanju dodaje novih 100 knjiga, pa ih je nakon dva pokretanja 200 više nego prije.
+
+</details>
 
 ## Fixture: izvoz i uvoz podataka
 
@@ -323,55 +342,14 @@ $ python manage.py dumpdata main.Publisher main.Author --indent 2 --output autor
 $ python manage.py dumpdata --exclude contenttypes --exclude auth.permission --indent 2 --output sve.json
 ```
 
-{: .zadatak }
-> Izvezite sve izdavače u datoteku `izdavaci.json`. Otvorite datoteku i provjerite odgovara li broj zapisa broju izdavača u administratorskom sučelju. Zašto se u datoteci ne vide knjige izdavača iako postoji `related_name="books"`?
-
-**Rješenje zadatka.** Strani ključ zapisan je samo u tablici knjiga (`Book.publisher`), pa se veza vidi u zapisima knjiga, a ne izdavača. `related_name` je samo ime za pristup s druge strane u Pythonu i ne postoji kao stupac u bazi.
-
-{: .zadatak }
-> Izvezite autora s primarnim ključem 1, zatim ga obrišite iz baze.
-
-**Rješenje zadatka.**
-
-``` python
->>> from main.models import Author
->>> Author.objects.filter(pk=1).delete()
-```
-
-Za uvoz podataka u bazu koristimo naredbu `loaddata` ([dokumentacija naredbe loaddata](https://docs.djangoproject.com/en/6.1/ref/django-admin/#loaddata)).
-
-{: .zadatak }
-> Uvezite prethodno stvoreni `0001_author.json` u bazu i provjerite je li autor ponovno tu. Što se dogodilo s njegovim knjigama?
+Za uvoz podataka u bazu koristimo naredbu `loaddata` ([dokumentacija naredbe loaddata](https://docs.djangoproject.com/en/6.1/ref/django-admin/#loaddata)):
 
 ``` shell
 $ python manage.py loaddata 0001_author.json
 ```
 
-**Rješenje zadatka.** Autor je vraćen s istim primarnim ključem, ali knjige nisu: obrisane su kaskadno (`on_delete=models.CASCADE`), a nisu bile u izvezenoj datoteci.
-
 {: .napomena }
 > `loaddata` traži datoteke i u direktoriju `fixtures/` svake aplikacije. Ako datoteku spremite kao `main/fixtures/0001_author.json`, dovoljno je pokrenuti `python manage.py loaddata 0001_author`. Tu ćemo konvenciju koristiti i u testovima (vidi [poglavlje 14](14-testiranje-i-uzorci-dizajna.md)).
-
-{: .zadatak }
-> Ovaj put sačuvajte autora **zajedno** s knjigama. Odaberite autora s primarnim ključem 2, izvezite ga u `main/fixtures/0002_author.json`, a njegove knjige u `main/fixtures/0002_books.json`. Zatim obrišite autora i vratite podatke. Pokušajte najprije uvesti samo knjige. Što se dogodi?
-
-**Rješenje zadatka.** Primarne ključeve knjiga dohvatimo u ljusci:
-
-``` python
->>> Author.objects.get(pk=2).books.values_list("pk", flat=True)
-<QuerySet [4, 9, 17]>
-```
-
-``` shell
-$ python manage.py dumpdata main.Author --pks 2 --indent 4 --output main/fixtures/0002_author.json
-$ python manage.py dumpdata main.Book --pks 4,9,17 --indent 4 --output main/fixtures/0002_books.json
-```
-
-Uvoz samo knjiga javlja `IntegrityError` jer knjige pokazuju na autora koji ne postoji. Ako obje datoteke navedemo u **istom** pozivu, redoslijed nije bitan jer Django ograničenja stranih ključeva provjerava tek na kraju uvoza:
-
-``` shell
-$ python manage.py loaddata 0002_books 0002_author
-```
 
 ### Prirodni ključevi
 
@@ -391,11 +369,6 @@ $ python manage.py dumpdata auth.User --pks 2 --indent 4 --natural-foreign
 ```
 
 U prvom ispisu grupa je navedena primarnim ključem (npr. `"groups": [1]`), a u drugom prirodnim ključem, tj. imenom (`"groups": [["usergroup"]]`). Takav fixture radi i u bazi u kojoj grupa ima drugi primarni ključ.
-
-{: .zadatak }
-> Ponovite izvoz korisnika `ivo` s opcijama `--natural-foreign --natural-primary`. Koje polje je nestalo iz ispisa? Što će se dogoditi kada takav fixture uvezete u bazu u kojoj korisnik `ivo` već postoji?
-
-**Rješenje zadatka.** Nestaje polje `"pk"` jer korisnika jednoznačno određuje korisničko ime. Pri uvozu Django pronalazi postojećeg korisnika `ivo` i ažurira ga, umjesto da stvara novi zapis.
 
 ### Poništavanje sijanja
 
@@ -437,31 +410,56 @@ $ python manage.py revert_seed 0001_author.json
 
 Funkcija `apps.get_model()` iz oznake modela u fixtureu (`"main.author"`) dohvaća klasu modela, pa naredba radi za sve modele.
 
-{: .zadatak }
-> Pokrenite `revert_seed` nad datotekama `main/fixtures/0002_author.json` i `main/fixtures/0002_books.json`, a zatim ga pokrenite još jednom. Objasnite ispis u oba slučaja.
+{: .zadatak-title }
+> Zadatak 9.4 · Izvoz, uvoz i poništavanje
+>
+> 1. Izvezite autora s primarnim ključem 1 u `main/fixtures/0001_author.json`, obrišite ga u ljusci i vratite ga naredbom `loaddata`. Je li autor ponovno u bazi? Što se dogodilo s njegovim knjigama?
+> 2. Ovaj put sačuvajte autora zajedno s knjigama: autora s primarnim ključem 2 izvezite u `main/fixtures/0002_author.json`, a njegove knjige u `main/fixtures/0002_books.json`. Obrišite autora i pokušajte najprije uvesti samo knjige. Što se dogodi? Zatim uvezite obje datoteke.
+> 3. Pokrenite `revert_seed` nad obje datoteke iz prethodnog koraka, a zatim još jednom. Objasnite ispis u oba slučaja.
 
-**Rješenje zadatka.** Zbog obrnutog redoslijeda datoteka najprije se obrađuje `0002_books.json`, pa se brišu knjige, a zatim autor. Pri drugom pokretanju zapisa više nema, pa se za svaki ispisuje "nije pronađen". Naredbu je sigurno pokrenuti više puta.
+<details class="rjesenje" markdown="block">
+<summary>Rješenje zadatka 9.4</summary>
 
-{: .zadatak }
-> Dodajte naredbi `revert_seed` opciju `--dry-run` koja samo ispisuje što bi bilo obrisano, a ništa ne briše.
-
-**Rješenje zadatka.**
-
-``` python
-        parser.add_argument("--dry-run", action="store_true", help="samo ispis, bez brisanja")
-        ...
-            for record in reversed(records):
-                model = apps.get_model(record["model"])
-                qs = model.objects.filter(pk=record["pk"])
-                if options["dry_run"]:
-                    status = "bio bi obrisan" if qs.exists() else "nije pronađen"
-                else:
-                    deleted, _ = qs.delete()
-                    status = "obrisan" if deleted else "nije pronađen"
-                self.stdout.write(f"  {model.__name__}(pk={record['pk']}): {status}")
+``` shell
+$ python manage.py dumpdata main.Author --pks 1 --indent 4 --output main/fixtures/0001_author.json
 ```
 
-Argument `--dry-run` u rječniku `options` dostupan je pod ključem `dry_run` (crtica se pretvara u podvlaku).
+``` python
+>>> from main.models import Author
+>>> Author.objects.filter(pk=1).delete()
+```
+
+``` shell
+$ python manage.py loaddata 0001_author
+```
+
+Autor je vraćen s istim primarnim ključem, ali knjige nisu: obrisane su kaskadno (`on_delete=models.CASCADE`), a nisu bile u izvezenoj datoteci.
+
+Primarne ključeve knjiga autora dohvatimo u ljusci:
+
+``` python
+>>> Author.objects.get(pk=2).books.values_list("pk", flat=True)
+<QuerySet [4, 9, 17]>
+```
+
+``` shell
+$ python manage.py dumpdata main.Author --pks 2 --indent 4 --output main/fixtures/0002_author.json
+$ python manage.py dumpdata main.Book --pks 4,9,17 --indent 4 --output main/fixtures/0002_books.json
+```
+
+Uvoz samo knjiga javlja `IntegrityError` jer knjige pokazuju na autora koji ne postoji. Ako obje datoteke navedemo u istom pozivu, redoslijed nije bitan jer Django ograničenja stranih ključeva provjerava tek na kraju uvoza:
+
+``` shell
+$ python manage.py loaddata 0002_books 0002_author
+```
+
+``` shell
+$ python manage.py revert_seed main/fixtures/0002_author.json main/fixtures/0002_books.json
+```
+
+Zbog obrnutog redoslijeda datoteka najprije se obrađuje `0002_books.json`, pa se brišu knjige, a zatim autor. Pri drugom pokretanju zapisa više nema, pa se za svaki ispisuje "nije pronađen". Naredbu je zato sigurno pokrenuti više puta.
+
+</details>
 
 ## Podatkovne migracije
 
@@ -509,16 +507,6 @@ class Migration(migrations.Migration):
 {: .upozorenje }
 > U migracijama model dohvaćamo s `apps.get_model()`, a ne uvozom `from main.models import Publisher`. Migracija mora raditi s modelom kakav je bio u trenutku te migracije, a ne s današnjom verzijom.
 
-{: .zadatak }
-> Primijenite migraciju naredbom `migrate` i provjerite u administratorskom sučelju jesu li izdavači uneseni. Zatim pokrenite `setup_test_data` (bez `--keep`). Što se dogodilo s izdavačima iz migracije i zašto ih `migrate` ne vraća?
-
-**Rješenje zadatka.** `setup_test_data` briše sve izdavače, pa tako i one iz migracije. Ponovni `migrate` ih ne vraća jer je migracija već zabilježena kao primijenjena (tablica `django_migrations`), a svaka migracija izvršava se samo jednom. Naredbu za testne podatke zato treba prilagoditi da ne briše podatke koji dolaze iz migracija, npr. `Publisher.objects.exclude(name__in=[...]).delete()`.
-
-{: .zadatak }
-> Dodajte u istu migraciju trećeg izdavača i pokrenite `migrate`. Je li izdavač dodan? Kako biste ispravno dodali novog izdavača u postojeću instalaciju?
-
-**Rješenje zadatka.** Nije, jer je migracija već primijenjena i Django je ne izvršava ponovno. Novi početni podaci dodaju se **novom** podatkovnom migracijom (`makemigrations main --empty --name novi_izdavac`). Primijenjene migracije ne mijenjamo.
-
 ## Upravljanje migracijama i bazom
 
 | Naredba | Namjena |
@@ -535,16 +523,42 @@ class Migration(migrations.Migration):
 {: .napomena }
 > Poništavanje migracije s `RunPython` radi samo ako je zadana i funkcija za poništavanje (drugi argument). Ako je nema, a poništavanje nema smisla, koristite `migrations.RunPython.noop`.
 
-{: .zadatak }
-> Pokrenite `showmigrations main` i pronađite podatkovnu migraciju. Zatim pokrenite `sqlmigrate` za tu migraciju i za `0001_initial`. Zašto se ispisi toliko razlikuju?
+{: .zadatak-title }
+> Zadatak 9.5 · Podatkovna migracija
+>
+> 1. Stvorite podatkovnu migraciju s početnim izdavačima, primijenite je i provjerite u administratorskom sučelju jesu li izdavači uneseni.
+> 2. Pokrenite `setup_test_data` (bez `--keep`). Što se dogodilo s izdavačima iz migracije? Zašto ih ponovni `migrate` ne vraća?
+> 3. Pokrenite `sqlmigrate` za podatkovnu migraciju i za `0001_initial`. Zašto se ispisi toliko razlikuju?
+> 4. Poništite podatkovnu migraciju, provjerite naredbom `showmigrations main` da nije primijenjena, a zatim je ponovno primijenite. Jesu li izdavači vraćeni?
 
-**Rješenje zadatka.** Za `0001_initial` ispisuju se naredbe `CREATE TABLE`, a za podatkovnu migraciju samo komentar da je riječ o Python operaciji. `RunPython` izvršava Python kod pri pokretanju migracije, pa unaprijed nema SQL naredbe koju bi `sqlmigrate` mogao prikazati.
+<details class="rjesenje" markdown="block">
+<summary>Rješenje zadatka 9.5</summary>
 
-{: .zadatak }
-> Poništite migraciju s početnim izdavačima (`migrate main` na prethodnu migraciju) i provjerite jesu li izdavači uklonjeni. Pokrenite `showmigrations main` i zatim ponovno primijenite migraciju.
+``` shell
+$ python manage.py makemigrations main --empty --name pocetni_izdavaci
+$ python manage.py migrate
+```
 
-{: .zadatak }
-> Dodajte modelu `Publisher` novo polje (npr. `email = models.EmailField(blank=True)`), ali **ne** pokrećite `makemigrations`. Pokrenite `makemigrations --check` i pogledajte ispis. Zatim stvorite migraciju i ponovite provjeru.
+`setup_test_data` briše sve izdavače, pa i one iz migracije. Ponovni `migrate` ih ne vraća jer je migracija zabilježena kao primijenjena (tablica `django_migrations`), a svaka migracija izvršava se samo jednom. Naredbu za testne podatke zato treba prilagoditi da ne briše podatke iz migracija, npr. `Publisher.objects.exclude(name__in=[...]).delete()`.
+
+``` shell
+$ python manage.py sqlmigrate main 0001
+$ python manage.py sqlmigrate main 0002
+```
+
+Za `0001_initial` ispisuju se naredbe `CREATE TABLE`, a za podatkovnu migraciju samo komentar da je riječ o Python operaciji. `RunPython` izvršava Python kod pri pokretanju migracije, pa nema SQL naredbe koju bi `sqlmigrate` mogao prikazati unaprijed.
+
+Pretpostavimo da je podatkovna migracija `0002_pocetni_izdavaci`:
+
+``` shell
+$ python manage.py migrate main 0001
+$ python manage.py showmigrations main
+$ python manage.py migrate main
+```
+
+Pri poništavanju se poziva `ukloni_izdavace`, a pri ponovnoj primjeni `dodaj_izdavace`, pa su izdavači ponovno u bazi.
+
+</details>
 
 Kopija razvojne baze najjednostavnije se radi naredbom `dumpdata` (kao gore) ili, za SQLite, kopiranjem datoteke `db.sqlite3` dok poslužitelj ne radi.
 
