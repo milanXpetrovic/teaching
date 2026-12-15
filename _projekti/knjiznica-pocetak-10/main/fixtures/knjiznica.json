@@ -1,0 +1,20 @@
+[
+  {"model": "main.publisher", "pk": 1, "fields": {"name": "Naklada Kvarner", "address": "Korzo 1", "city": "Rijeka", "country": "Hrvatska"}},
+  {"model": "main.publisher", "pk": 2, "fields": {"name": "Zagrebačka knjiga", "address": "Ilica 10", "city": "Zagreb", "country": "Hrvatska"}},
+  {"model": "main.publisher", "pk": 3, "fields": {"name": "Thames Press", "address": "1 Fleet Street", "city": "London", "country": "Ujedinjeno Kraljevstvo"}},
+
+  {"model": "main.author", "pk": 1, "fields": {"name": "Ivana Brlić-Mažuranić", "city": "Slavonski Brod", "country": "Hrvatska", "date_of_birth": "1874-04-18", "date_of_death": "1938-09-21"}},
+  {"model": "main.author", "pk": 2, "fields": {"name": "Miroslav Krleža", "city": "Zagreb", "country": "Hrvatska", "date_of_birth": "1893-07-07", "date_of_death": "1981-12-29"}},
+  {"model": "main.author", "pk": 3, "fields": {"name": "Marija Jurić Zagorka", "city": "Zagreb", "country": "Hrvatska", "date_of_birth": "1873-01-02", "date_of_death": "1957-11-30"}},
+  {"model": "main.author", "pk": 4, "fields": {"name": "George Orwell", "city": "London", "country": "Ujedinjeno Kraljevstvo", "date_of_birth": "1903-06-25", "date_of_death": "1950-01-21"}},
+
+  {"model": "main.book", "pk": 1, "fields": {"title": "Čudnovate zgode šegrta Hlapića", "abstract": "Dobrodušni šegrt Hlapić bježi od strogog majstora i na putu doživljava niz pustolovina.", "author": 1, "publisher": 1, "publication_date": "2019-09-02"}},
+  {"model": "main.book", "pk": 2, "fields": {"title": "Priče iz davnine", "abstract": "Zbirka bajki nadahnutih slavenskom mitologijom.", "author": 1, "publisher": 1, "publication_date": "2021-03-15"}},
+  {"model": "main.book", "pk": 3, "fields": {"title": "Povratak Filipa Latinovicza", "abstract": "Slikar se nakon mnogo godina vraća u rodni kraj i suočava s prošlošću.", "author": 2, "publisher": 2, "publication_date": "2018-05-10"}},
+  {"model": "main.book", "pk": 4, "fields": {"title": "Gospoda Glembajevi", "abstract": "Drama o propadanju bogate zagrebačke obitelji.", "author": 2, "publisher": null, "publication_date": "2016-11-20"}},
+  {"model": "main.book", "pk": 5, "fields": {"title": "Na rubu pameti", "abstract": "Ispovijest čovjeka koji odbija prihvatiti licemjerje svoje okoline.", "author": 2, "publisher": 2, "publication_date": "2022-01-25"}},
+  {"model": "main.book", "pk": 6, "fields": {"title": "Grička vještica", "abstract": "Povijesni roman o progonima vještica u starom Zagrebu.", "author": 3, "publisher": 2, "publication_date": "2020-10-05"}},
+  {"model": "main.book", "pk": 7, "fields": {"title": "Kći Lotršćaka", "abstract": "Povijesni roman smješten u stari Zagreb.", "author": 3, "publisher": 1, "publication_date": "2023-04-18"}},
+  {"model": "main.book", "pk": 8, "fields": {"title": "Nineteen Eighty-Four", "abstract": "Distopijski roman o totalitarnoj državi i stalnom nadzoru.", "author": 4, "publisher": 3, "publication_date": "2024-02-01"}},
+  {"model": "main.book", "pk": 9, "fields": {"title": "Animal Farm", "abstract": "Alegorija o životinjama koje preuzmu farmu i o vlasti koja kvari.", "author": 4, "publisher": 3, "publication_date": "2025-06-12"}}
+]
