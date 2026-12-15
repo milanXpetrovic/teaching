@@ -31,7 +31,7 @@ Django razlikuje dvije vrste datoteka koje nisu Python kod ni predlošci:
 | postavke | `STATIC_URL`, `STATICFILES_DIRS`, `STATIC_ROOT` | `MEDIA_URL`, `MEDIA_ROOT` |
 | u predlošku | `static` oznaka | atribut `.url` polja |
 
-Nastavljamo s projektom `knjiznica`.
+Nastavljamo s projektom `knjiznica` iz [poglavlja 7](07-genericki-pogledi.md): projektu ćemo dodati vlastiti CSS i logo, autorima fotografije, a knjigama naslovnice.
 
 ## Vanjski CSS
 
@@ -47,7 +47,7 @@ Najjednostavniji način dodavanja stila je uvoz gotovog CSS-a s vanjskog posluž
 ```
 {% endraw %}
 
-Prednost je jednostavnost, a nedostatak ovisnost o tuđem poslužitelju. Za vlastiti CSS koristimo statičke datoteke.
+Prednost je jednostavnost, a nedostatak ovisnost o tuđem poslužitelju (i o internetskoj vezi za vrijeme razvoja). Za vlastiti CSS koristimo statičke datoteke.
 
 ## Statičke datoteke
 
@@ -74,10 +74,10 @@ main/
             └── logo.png
 ```
 
-{: .zadatak }
-> Unutar aplikacije `main` stvorite direktorij `static/main` i u njemu datoteku `style.css`.
+Sadržaj datoteke `style.css` možete proizvoljno zadati. Primjerice:
 
-Sadržaj datoteke `style.css` možete proizvoljno zadati i prilagođavati vlastitim željama. Primjerice, datoteka `main/static/main/style.css` može biti oblika:
+`main/static/main/style.css`
+{: .datoteka }
 
 ``` css
 h1 {
@@ -102,7 +102,10 @@ h2 {
 ### Korištenje u predlošku
 
 {% raw %}
-Statičku datoteku u predlošku referenciramo oznakom `static`, koju prvo moramo učitati s `{% load static %}`:
+Statičku datoteku u predlošku referenciramo oznakom `static`, koju prvo moramo učitati s `{% load static %}`. CSS uključujemo u osnovni predložak, pa vrijedi za sve stranice:
+
+`templates/base_generic.html`
+{: .datoteka }
 
 ``` django
 {% load static %}
@@ -133,10 +136,20 @@ Na isti način dodajemo slike i JavaScript:
 {: .napomena }
 > Ako se promjena CSS-a ne vidi, preglednik vjerojatno koristi spremljenu (*cache*) verziju. Osvježite stranicu s <kbd>Ctrl</kbd>+<kbd>F5</kbd> (na macOS-u <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>). Ako ste direktorij `static` stvorili dok je poslužitelj radio, ponovno ga pokrenite.
 
-{: .zadatak }
-> Dopunite `style.css` tako da elementima s klasama `book` i `author` (iz predložaka `book_list.html` i `author_list.html`) dodate obrub.
+{: .zadatak-title }
+> Zadatak 10.1 · Vlastiti CSS
+>
+> 1. Unutar aplikacije `main` stvorite direktorij `static/main` i u njemu datoteku `style.css` iz primjera. Uključite je u `base_generic.html` i provjerite da je izbornik (`#sidebar`) sada vodoravan.
+> 2. Otvorite `http://127.0.0.1:8000/static/main/style.css` u pregledniku. Što se dogodi ako u predlošku izostavite `{% raw %}{% load static %}{% endraw %}`?
+> 3. Dopunite `style.css` tako da elementima s klasama `book` i `author` (iz predložaka `book_list.html` i `author_list.html`) dodate obrub.
 
-**Rješenje zadatka.** U datoteku `style.css` dodajemo:
+<details class="rjesenje" markdown="block">
+<summary>Rješenje zadatka 10.1</summary>
+
+Bez oznake `load static` Django javlja grešku `TemplateSyntaxError: Invalid block tag ... 'static'`, jer oznaka `static` nije ugrađena, nego dolazi iz biblioteke oznaka koju treba učitati.
+
+`main/static/main/style.css`
+{: .datoteka }
 
 ``` css
 .book {
@@ -154,9 +167,16 @@ Na isti način dodajemo slike i JavaScript:
 }
 ```
 
+Klase `book` i `author` već postoje u predlošcima iz [poglavlja 7](07-genericki-pogledi.md), pa predloške ne treba mijenjati.
+
+</details>
+
 ### Zajedničke statičke datoteke projekta
 
 Datoteke koje ne pripadaju nijednoj aplikaciji (npr. zajednički logo) držimo u direktoriju `static/` u korijenu projekta i navodimo ga u postavkama:
+
+`knjiznica/settings.py`
+{: .datoteka }
 
 ``` python
 STATICFILES_DIRS = [BASE_DIR / "static"]
@@ -190,11 +210,76 @@ STORAGES = {
 {: .napomena }
 > Jednostavan način posluživanja statičkih datoteka iz same Django aplikacije je paket [WhiteNoise](https://whitenoise.readthedocs.io/): nakon instalacije dodaje se `"whitenoise.middleware.WhiteNoiseMiddleware"` u `MIDDLEWARE`, odmah iza `SecurityMiddleware`.
 
+{: .zadatak-title }
+> Zadatak 10.2 · Zajedničke datoteke i `collectstatic`
+>
+> 1. U korijenu projekta stvorite direktorij `static/img/`, spremite u njega bilo koju sliku pod imenom `logo.png` i prikažite je u zaglavlju osnovnog predloška, ispred naslova "Moja knjižnica".
+> 2. Naredbom `findstatic` provjerite gdje je Django pronašao `img/logo.png`, a gdje `main/style.css`.
+> 3. Postavite `STATIC_ROOT`, pokrenite `collectstatic` i pregledajte sadržaj direktorija `staticfiles/`. Odakle su došle datoteke administratorskog sučelja?
+> 4. Dodajte `staticfiles/` u `.gitignore`.
+
+<details class="rjesenje" markdown="block">
+<summary>Rješenje zadatka 10.2</summary>
+
+``` text
+knjiznica/
+├── knjiznica/
+├── main/
+│   └── static/main/style.css
+├── static/
+│   └── img/logo.png
+└── templates/
+```
+
+`knjiznica/settings.py`
+{: .datoteka }
+
+``` python
+STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = BASE_DIR / "staticfiles"
+```
+
+`templates/base_generic.html`
+{: .datoteka }
+
+{% raw %}
+``` django
+<body>
+    <header>
+        <img src="{% static 'img/logo.png' %}" alt="Logo knjižnice" height="60">
+        <h1>Moja knjižnica</h1>
+    </header>
+```
+{% endraw %}
+
+``` shell
+$ python manage.py findstatic img/logo.png
+Found 'img/logo.png' here:
+  .../knjiznica/static/img/logo.png
+$ python manage.py findstatic main/style.css
+Found 'main/style.css' here:
+  .../knjiznica/main/static/main/style.css
+$ python manage.py collectstatic
+```
+
+U `staticfiles/` se nalaze direktoriji `img/`, `main/` i `admin/`. Datoteke u `admin/` dolaze iz aplikacije `django.contrib.admin`, koja ima vlastiti direktorij `static/admin/` unutar instaliranog paketa Django. Zato `collectstatic` skuplja datoteke iz svih aplikacija u `INSTALLED_APPS`, a ne samo iz naših.
+
+`.gitignore`
+{: .datoteka }
+
+``` text
+staticfiles/
+media/
+```
+
+</details>
+
 ## Medijske datoteke
 
 ### Postavke
 
-U `settings.py` dodajemo:
+`knjiznica/settings.py`
+{: .datoteka }
 
 ``` python
 MEDIA_URL = "media/"
@@ -203,7 +288,10 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 `MEDIA_ROOT` je direktorij na disku gdje se spremaju učitane datoteke, a `MEDIA_URL` URL prefiks pod kojim su dostupne.
 
-Za vrijeme razvoja medijske datoteke poslužuje Django. U `knjiznica/urls.py` dodajemo:
+Za vrijeme razvoja medijske datoteke poslužuje Django. Dopunjujemo URL-ove projekta:
+
+`knjiznica/urls.py`
+{: .datoteka }
 
 ``` python
 from django.conf import settings
@@ -227,7 +315,10 @@ Za rad sa slikama potreban je paket Pillow:
 $ python -m pip install Pillow
 ```
 
-Dodajmo autoru fotografiju. U `main/models.py`:
+Dodajmo autoru fotografiju.
+
+`main/models.py`
+{: .datoteka }
 
 ``` python
 import uuid
@@ -252,7 +343,60 @@ Argument `upload_to` određuje poddirektorij unutar `MEDIA_ROOT`. Može biti niz
 {: .napomena }
 > Funkcija za `upload_to` mora biti definirana na razini modula (ne kao `lambda` ni kao metoda), jer se njezino ime zapisuje u migraciju.
 
-U bazi se ne sprema sama datoteka, nego samo putanja do nje, npr. `autori/9f1c...e2.jpg`. Napravite i primijenite migraciju.
+U bazi se ne sprema sama datoteka, nego samo putanja do nje, npr. `autori/9f1c...e2.jpg`.
+
+{: .zadatak-title }
+> Zadatak 10.3 · Polja za slike
+>
+> 1. Postavite `MEDIA_URL` i `MEDIA_ROOT`, dopunite `knjiznica/urls.py`, instalirajte Pillow i dodajte autoru polje `photo`. Napravite i primijenite migraciju.
+> 2. U administratorskom sučelju jednom autoru dodajte fotografiju. Pronađite datoteku u direktoriju `media/` i u ljusci ispišite `author.photo.name` i `author.photo.url`.
+> 3. Dodajte knjizi polje `cover` (`ImageField`) za naslovnicu. Naslovnice spremajte u `knjige/naslovnice/` pod nasumičnim imenom, kao fotografije autora.
+> 4. Pokušajte u administratorskom sučelju kao naslovnicu učitati datoteku koja nije slika (npr. `.txt` preimenovan u `.jpg`). Što se dogodi?
+
+<details class="rjesenje" markdown="block">
+<summary>Rješenje zadatka 10.3</summary>
+
+``` python
+>>> from main.models import Author
+>>> a = Author.objects.exclude(photo="").first()
+>>> a.photo.name
+'autori/9f1c0b...e2.jpg'
+>>> a.photo.url
+'/media/autori/9f1c0b...e2.jpg'
+```
+
+Funkciju za putanju poopćimo tako da prima direktorij, a za svaki model napravimo kratku funkciju na razini modula:
+
+`main/models.py`
+{: .datoteka }
+
+``` python
+def random_name(directory, filename):
+    ext = Path(filename).suffix.lower()
+    return f"{directory}/{uuid.uuid4().hex}{ext}"
+
+
+def author_photo_path(instance, filename):
+    return random_name("autori", filename)
+
+
+def book_cover_path(instance, filename):
+    return random_name("knjige/naslovnice", filename)
+
+
+class Book(models.Model):
+    # ... postojeća polja ...
+    cover = models.ImageField("naslovnica", upload_to=book_cover_path, blank=True)
+```
+
+``` shell
+$ python manage.py makemigrations
+$ python manage.py migrate
+```
+
+Ako datoteka nije ispravna slika, obrazac u administratorskom sučelju javlja grešku "Upload a valid image. The file you uploaded was either not an image or a corrupted image." Provjera ne gleda nastavak imena, nego Pillowom otvara sadržaj datoteke.
+
+</details>
 
 ### Učitavanje datoteka kroz obrazac
 
@@ -274,13 +418,16 @@ Učitane datoteke Django sprema u `request.FILES`, a ne u `request.POST`. Generi
 form = AuthorForm(request.POST, request.FILES, instance=author)
 ```
 
-`ModelForm` za autora s fotografijom u `main/forms.py`:
+`ModelForm` za autora s fotografijom:
+
+`main/forms.py`
+{: .datoteka }
 
 ``` python
 class AuthorForm(forms.ModelForm):
     class Meta:
         model = Author
-        fields = ["name", "city", "country", "date_of_birth", "date_of_death", "photo"]
+        fields = ["name", "address", "city", "country", "date_of_birth", "date_of_death", "photo"]
 
     def clean_photo(self):
         photo = self.cleaned_data.get("photo")
@@ -320,6 +467,102 @@ Ostali korisni atributi su `author.photo.name` (putanja unutar `MEDIA_ROOT`), `a
 {: .upozorenje }
 > Django pri brisanju objekta ili zamjeni datoteke **ne briše** staru datoteku s diska. Za čišćenje se koristi signal `post_delete` ili paket `django-cleanup`.
 
+{: .zadatak-title }
+> Zadatak 10.4 · Učitavanje i prikaz slika
+>
+> 1. Prikažite fotografiju na stranici s detaljima autora, a na popisu autora kao manju sličicu (širine 60 piksela). Autori bez fotografije neka na popisu nemaju sliku.
+> 2. Napravite stranice za dodavanje (`autori/novi/`) i uređivanje autora (`autori/<int:pk>/uredi/`) generičkim pogledima i obrascem `AuthorForm`. Provjerite što se dogodi ako iz obrasca uklonite `enctype`.
+> 3. Dodajte polje `cover` u `BookForm` iz [poglavlja 8](08-obrasci-get-post-modelforms.md) tako da se naslovnica može učitati i kroz postojeći obrazac za knjige. Prikažite naslovnice na popisu knjiga.
+
+<details class="rjesenje" markdown="block">
+<summary>Rješenje zadatka 10.4</summary>
+
+`templates/main/author_detail.html`
+{: .datoteka }
+
+{% raw %}
+``` django
+<h2>{{ author.name }}</h2>
+{% if author.photo %}
+    <img src="{{ author.photo.url }}" alt="Fotografija: {{ author.name }}" width="200">
+{% endif %}
+```
+{% endraw %}
+
+`templates/main/author_list.html`
+{: .datoteka }
+
+{% raw %}
+``` django
+<div class="author">
+    {% if author.photo %}
+        <img src="{{ author.photo.url }}" alt="" width="60">
+    {% endif %}
+    <h4><a href="{{ author.get_absolute_url }}">{{ author.name }}</a></h4>
+```
+{% endraw %}
+
+`main/views.py`
+{: .datoteka }
+
+``` python
+from .forms import AuthorForm, BookForm
+
+
+class AuthorCreate(SuccessMessageMixin, CreateView):
+    model = Author
+    form_class = AuthorForm
+    success_message = "Autor „%(name)s” je dodan."
+
+
+class AuthorUpdate(SuccessMessageMixin, UpdateView):
+    model = Author
+    form_class = AuthorForm
+    success_message = "Autor „%(name)s” je izmijenjen."
+```
+
+`main/urls.py`
+{: .datoteka }
+
+``` python
+path("autori/novi/", views.AuthorCreate.as_view(), name="author_create"),
+path("autori/<int:pk>/uredi/", views.AuthorUpdate.as_view(), name="author_update"),
+```
+
+`templates/main/author_form.html`
+{: .datoteka }
+
+{% raw %}
+``` django
+{% extends "base_generic.html" %}
+
+{% block content %}
+<h2>{% if object %}Uredi autora{% else %}Novi autor{% endif %}</h2>
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form }}
+    <button type="submit">Spremi</button>
+</form>
+{% endblock %}
+```
+{% endraw %}
+
+Bez `enctype` preglednik ne šalje sadržaj datoteke, pa je `request.FILES` prazan. Polje `photo` nije obavezno, zato obrazac prolazi provjeru i autor se spremi, ali bez fotografije. Greška se ne prikazuje, pa je lako previdjeti.
+
+Za knjige u `BookForm` dodajemo `"cover"` u `fields`, a u `templates/main/book_form.html` atribut `enctype="multipart/form-data"`. Na popisu knjiga:
+
+{% raw %}
+``` django
+<div class="book">
+    {% if book.cover %}
+        <img src="{{ book.cover.url }}" alt="Naslovnica: {{ book.title }}" width="80">
+    {% endif %}
+    <h4>{{ book.title }}</h4>
+```
+{% endraw %}
+
+</details>
+
 ### Sigurnost učitanih datoteka
 {: #sigurnost-ucitanih-datoteka }
 
@@ -331,12 +574,3 @@ Datoteke koje šalju korisnici treba smatrati nepouzdanima:
 - direktorij `media/` ne stavljajte u Git i u produkciji ga poslužujte tako da se datoteke nikad ne izvršavaju kao kod.
 
 Više o tome u [poglavlju 13](13-sigurnost.md).
-
-## Zadaci za vježbu
-
-{: .zadatak }
-> - Dodajte autoru fotografiju, prikažite je na stranici s detaljima autora i u popisu autora (kao manju sličicu).
-> - Napravite stranice za dodavanje i uređivanje autora s mogućnošću učitavanja fotografije. Provjerite što se dogodi ako iz obrasca uklonite `enctype`.
-> - Dodajte knjizi polje `cover` (`ImageField`) za naslovnicu i prikažite naslovnice na popisu knjiga.
-> - U direktoriju `static/` u korijenu projekta napravite zajednički `logo.png` i prikažite ga u zaglavlju osnovnog predloška.
-> - Postavite `STATIC_ROOT`, pokrenite `collectstatic` i pregledajte sadržaj direktorija `staticfiles/`. Odakle su došle datoteke administratorskog sučelja?

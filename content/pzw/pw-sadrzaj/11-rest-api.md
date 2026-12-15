@@ -53,7 +53,15 @@ Za čitanje je to dovoljno, ali za pravi API trebali bismo ručno pisati provjer
 
 ## Instalacija i postavljanje
 
-Nastavljamo s projektom `knjiznica`. API ćemo smjestiti u zasebnu aplikaciju `api`, a ona će koristiti modele iz aplikacije `main`.
+Nastavljamo s projektom `knjiznica` i modelima `Publisher`, `Author` i `Book` iz [poglavlja 7](07-genericki-pogledi.md) (s fotografijom autora iz [poglavlja 10](10-static-i-multimedija.md)). Postojeće aplikacije `main` ne mijenjamo: API ćemo smjestiti u zasebnu aplikaciju `api` koja koristi iste modele, pa HTML stranice i API rade nad istom bazom.
+
+Da bi API imao što vratiti, baza treba sadržavati podatke. Ako je prazna, napunite je naredbom iz [poglavlja 9](09-testni-podaci-i-sijanje.md):
+
+``` shell
+$ python manage.py setup_test_data
+```
+
+Zatim instaliramo DRF i stvaramo aplikaciju:
 
 ``` shell
 $ python -m pip install djangorestframework
@@ -87,13 +95,13 @@ from main.models import Author, Book, Publisher
 class PublisherSerializer(serializers.ModelSerializer):
     class Meta:
         model = Publisher
-        fields = ["id", "name", "city", "country", "website"]
+        fields = ["id", "name", "address", "city", "country", "website"]
 
 
 class AuthorSerializer(serializers.ModelSerializer):
     class Meta:
         model = Author
-        fields = ["id", "name", "city", "country", "date_of_birth", "date_of_death"]
+        fields = ["id", "name", "address", "city", "country", "date_of_birth", "date_of_death", "photo"]
 
 
 class BookSerializer(serializers.ModelSerializer):
@@ -108,6 +116,8 @@ class BookSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Datum izdanja ne može biti u budućnosti.")
         return value
 ```
+
+Popis polja `fields` treba sadržavati sva obavezna polja modela (npr. `address` izdavača), inače bi se objekti stvoreni preko API-ja spremali s praznim vrijednostima. Polje `photo` serijalizira se kao adresa slike.
 
 Polje `author` serijalizira se kao primarni ključ autora, a dodatno polje `author_name` samo za čitanje prikazuje i ime. Metoda `validate_<polje>()` odgovara metodi `clean_<polje>()` u obrascima.
 
@@ -154,7 +164,7 @@ True
 class AuthorSerializer(serializers.ModelSerializer):
     class Meta:
         model = Author
-        fields = ["id", "name", "city", "country", "date_of_birth", "date_of_death"]
+        fields = ["id", "name", "address", "city", "country", "date_of_birth", "date_of_death", "photo"]
 
     def validate(self, data):
         birth = data.get("date_of_birth")
@@ -300,7 +310,7 @@ router.register("books", views.BookViewSet)
 urlpatterns = router.urls
 ```
 
-U `knjiznica/urls.py` dodajemo:
+U `knjiznica/urls.py` dodajemo dvije adrese, a posluživanje medijskih datoteka iz [poglavlja 10](10-static-i-multimedija.md) ostaje:
 
 ``` python
 urlpatterns = [
@@ -308,7 +318,7 @@ urlpatterns = [
     path("api/", include("api.urls")),
     path("api-auth/", include("rest_framework.urls")),  # prijava za preglednik API-ja
     path("", include("main.urls")),
-]
+] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 ```
 
 Usmjerivač je stvorio sljedeće adrese:
