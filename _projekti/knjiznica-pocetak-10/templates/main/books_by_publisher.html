@@ -1,0 +1,14 @@
+{% extends "base_generic.html" %}
+
+{% block title %}{{ publisher.name }} | {{ block.super }}{% endblock %}
+
+{% block content %}
+    <h2>Knjige izdavača {{ publisher.name }}</h2>
+    <ul>
+        {% for book in book_list %}
+            <li><a href="{{ book.get_absolute_url }}">{{ book.title }}</a></li>
+        {% empty %}
+            <li>Ovaj izdavač nema knjiga.</li>
+        {% endfor %}
+    </ul>
+{% endblock %}

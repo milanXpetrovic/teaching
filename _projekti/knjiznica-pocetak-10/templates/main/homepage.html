@@ -1,0 +1,16 @@
+{% extends "base_generic.html" %}
+
+{% block content %}
+<h2>Dobro došli</h2>
+<p>U knjižnici je {{ num_books }} knjiga od {{ num_authors }} autora i {{ num_publishers }} izdavača.</p>
+
+<h3>Izdavači s najviše knjiga</h3>
+<ol>
+    {% for publisher in top_publishers %}
+        <li>
+            <a href="{% url 'main:publisher_books' publisher.name %}">{{ publisher.name }}</a>
+            ({{ publisher.num_books }})
+        </li>
+    {% endfor %}
+</ol>
+{% endblock %}

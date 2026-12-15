@@ -1,0 +1,11 @@
+{% if is_paginated %}
+<nav class="pagination">
+    {% if page_obj.has_previous %}
+        <a href="{% querystring page=page_obj.previous_page_number %}">&laquo; prethodna</a>
+    {% endif %}
+    Stranica {{ page_obj.number }} od {{ page_obj.paginator.num_pages }}
+    {% if page_obj.has_next %}
+        <a href="{% querystring page=page_obj.next_page_number %}">sljedeća &raquo;</a>
+    {% endif %}
+</nav>
+{% endif %}

@@ -1,0 +1,11 @@
+{% extends "base_generic.html" %}
+
+{% block content %}
+<h2>Brisanje knjige</h2>
+<p>Jeste li sigurni da želite obrisati knjigu „{{ object.title }}”?</p>
+<form method="post">
+    {% csrf_token %}
+    <button type="submit">Da, obriši</button>
+    <a href="{{ object.get_absolute_url }}">Odustani</a>
+</form>
+{% endblock %}

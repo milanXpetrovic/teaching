@@ -1,0 +1,24 @@
+{% extends "base_generic.html" %}
+
+{% block title %}{{ author.name }} | {{ block.super }}{% endblock %}
+
+{% block content %}
+<h2>{{ author.name }}</h2>
+<p>Grad: {{ author.city|default:"-" }}, država: {{ author.country|default:"-" }}</p>
+<p>Datum rođenja: {{ author.date_of_birth|date:"d.m.Y."|default:"nepoznat" }}</p>
+{% if author.date_of_death %}
+    <p>Datum smrti: {{ author.date_of_death|date:"d.m.Y." }}</p>
+{% endif %}
+
+<h3>Knjige</h3>
+<ul>
+    {% for book in author.books.all %}
+        <li>
+            <a href="{{ book.get_absolute_url }}">{{ book.title }}</a>
+            ({{ book.publication_date|date:"Y." }})
+        </li>
+    {% empty %}
+        <li>Autor nema knjiga u knjižnici.</li>
+    {% endfor %}
+</ul>
+{% endblock %}

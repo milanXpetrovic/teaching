@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}Knjižnica{% endblock %}</title>
+</head>
+<body>
+    <h1>Moja knjižnica</h1>
+    <nav id="sidebar">
+        {% block sidebar %}
+        <ul>
+            <li><a href="{% url 'main:homepage' %}">Početna</a></li>
+            <li><a href="{% url 'main:book_list' %}">Knjige</a></li>
+            <li><a href="{% url 'main:author_list' %}">Autori</a></li>
+            <li><a href="{% url 'main:publisher_list' %}">Izdavači</a></li>
+            <li><a href="{% url 'main:about' %}">O nama</a></li>
+            <li><a href="{% url 'main:contact' %}">Kontakt</a></li>
+        </ul>
+        {% endblock %}
+    </nav>
+
+    {% if messages %}
+    <ul class="messages">
+        {% for message in messages %}
+            <li class="{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+
+    <main class="content">
+        {% block content %}
+        {% endblock %}
+    </main>
+</body>
+</html>

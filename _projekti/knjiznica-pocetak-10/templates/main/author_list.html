@@ -1,0 +1,17 @@
+{% extends "base_generic.html" %}
+
+{% block content %}
+<h2>Autori</h2>
+{% for author in author_list %}
+    <div class="author">
+        <h4><a href="{{ author.get_absolute_url }}">{{ author.name }}</a></h4>
+        <p>Grad: {{ author.city|default:"-" }}</p>
+        <p>Država: {{ author.country|default:"-" }}</p>
+        <p><a href="{% url 'main:author_books' author.pk %}">Sve knjige autora {{ author.name }}</a></p>
+    </div>
+{% empty %}
+    <p>Nema autora.</p>
+{% endfor %}
+
+{% include "main/_paginacija.html" %}
+{% endblock %}

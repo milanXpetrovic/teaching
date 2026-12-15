@@ -1,0 +1,10 @@
+{% extends "base_generic.html" %}
+
+{% block content %}
+<h2>Kontakt</h2>
+<form method="post">
+    {% csrf_token %}
+    {{ form }}
+    <button type="submit">Pošalji</button>
+</form>
+{% endblock %}

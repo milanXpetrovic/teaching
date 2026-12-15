@@ -1,0 +1,28 @@
+{% extends "base_generic.html" %}
+
+{% block content %}
+<h2>
+    {% if author %}Knjige autora {{ author.name }}
+    {% elif godina %}Knjige izdane {{ godina }}. godine
+    {% else %}Knjige{% endif %}
+</h2>
+
+<form method="get" action="{% url 'main:book_list' %}">
+    <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Naslov ili autor">
+    <button type="submit">Traži</button>
+</form>
+
+<p><a href="{% url 'main:book_create' %}">Dodaj knjigu</a></p>
+
+{% for book in book_list %}
+    <div class="book">
+        <h4><a href="{{ book.get_absolute_url }}">{{ book.title }}</a></h4>
+        <p>Autor: <a href="{% url 'main:author_books' book.author.pk %}">{{ book.author }}</a></p>
+        <p>{{ book.abstract|truncatewords:40 }}</p>
+    </div>
+{% empty %}
+    <p>Nema knjiga.</p>
+{% endfor %}
+
+{% include "main/_paginacija.html" %}
+{% endblock %}

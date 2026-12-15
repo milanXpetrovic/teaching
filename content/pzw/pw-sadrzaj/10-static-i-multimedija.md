@@ -12,12 +12,6 @@ nav_exclude: false
 # Upravljanje statičkim datotekama i multimedijom
 {: .no_toc }
 
-<details open markdown="block">
-  <summary>Sadržaj</summary>
-  {: .text-delta }
-1. TOC
-{:toc}
-</details>
 
 ## Statičke i medijske datoteke
 
@@ -32,6 +26,9 @@ Django razlikuje dvije vrste datoteka koje nisu Python kod ni predlošci:
 | u predlošku | `static` oznaka | atribut `.url` polja |
 
 Nastavljamo s projektom `knjiznica` iz [poglavlja 7](07-genericki-pogledi.md): projektu ćemo dodati vlastiti CSS i logo, autorima fotografije, a knjigama naslovnice.
+
+{: .napomena }
+> Ako vaš projekt nije potpun, preuzmite [projekt `knjiznica` sa svim što je napravljeno u poglavljima 7–9](https://github.com/milanXpetrovic/teaching/tree/main/_projekti/knjiznica-pocetak-10) i pokrenite ga prema uputama u datoteci `README.md`.
 
 ## Vanjski CSS
 

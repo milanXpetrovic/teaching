@@ -1,0 +1,19 @@
+{% extends "base_generic.html" %}
+
+{% block title %}{{ book.title }} | {{ block.super }}{% endblock %}
+
+{% block content %}
+<h2>{{ book.title }}</h2>
+<p>Autor: <a href="{{ book.author.get_absolute_url }}">{{ book.author }}</a></p>
+<p>Izdavač: {{ book.publisher|default:"nepoznat" }}</p>
+{% if book.publisher %}
+    <p><a href="{% url 'main:publisher_books' book.publisher.name %}">Sve knjige izdavača {{ book.publisher.name }}</a></p>
+{% endif %}
+<p>Datum izdanja: {{ book.publication_date|date:"d.m.Y." }}</p>
+{{ book.abstract|linebreaks }}
+
+<p>
+    <a href="{% url 'main:book_update' book.pk %}">Uredi</a> |
+    <a href="{% url 'main:book_delete' book.pk %}">Obriši</a>
+</p>
+{% endblock %}
