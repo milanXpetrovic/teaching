@@ -12,13 +12,6 @@ nav_exclude: false
 # Razvoj REST API-ja pomoću Django REST frameworka
 {: .no_toc }
 
-<details open markdown="block">
-  <summary>Sadržaj</summary>
-  {: .text-delta }
-1. TOC
-{:toc}
-</details>
-
 ## Što je REST API
 
 Do sada je naša aplikacija vraćala HTML namijenjen ljudima u pregledniku. Mobilne aplikacije, JavaScript sučelja (React, Vue...) i drugi sustavi trebaju podatke u strojno čitljivom obliku, najčešće JSON-u. Sučelje preko kojeg ih dobivaju zove se **API** (engl. *Application Programming Interface*).
@@ -143,6 +136,61 @@ True
 >>> s.save()
 <Book: Nova knjiga>
 ```
+
+{: .zadatak-title }
+> Zadatak 11.1 · Serializatori u ljusci
+>
+> 1. Instalirajte DRF, stvorite aplikaciju `api` i datoteku `api/serializers.py` iz primjera. Isprobajte serializator u ljusci na postojećoj knjizi i na novoj knjizi s datumom u budućnosti.
+> 2. Dodajte u `BookSerializer` polje samo za čitanje `publisher_name` s imenom izdavača. Što se ispisuje za knjigu koja nema izdavača?
+> 3. Dodajte u `AuthorSerializer` provjeru da datum smrti nije prije datuma rođenja. Budući da provjera ovisi o dva polja, koristite metodu `validate(self, data)` koja dobiva sve podatke odjednom (odgovara metodi `clean()` u obrascima).
+
+<details class="rjesenje" markdown="block">
+<summary>Rješenje zadatka 11.1</summary>
+
+`api/serializers.py`
+{: .datoteka }
+
+``` python
+class AuthorSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Author
+        fields = ["id", "name", "city", "country", "date_of_birth", "date_of_death"]
+
+    def validate(self, data):
+        birth = data.get("date_of_birth")
+        death = data.get("date_of_death")
+        if birth and death and death < birth:
+            raise serializers.ValidationError("Datum smrti ne može biti prije datuma rođenja.")
+        return data
+
+
+class BookSerializer(serializers.ModelSerializer):
+    author_name = serializers.CharField(source="author.name", read_only=True)
+    publisher_name = serializers.CharField(source="publisher.name", read_only=True)
+
+    class Meta:
+        model = Book
+        fields = [
+            "id", "title", "abstract", "author", "author_name",
+            "publisher", "publisher_name", "publication_date",
+        ]
+    # ...
+```
+
+Za knjigu bez izdavača `publisher_name` je `None`: DRF prekida dohvat `publisher.name` čim naiđe na `None`.
+
+``` python
+>>> from api.serializers import AuthorSerializer
+>>> s = AuthorSerializer(data={"name": "Test", "date_of_birth": "1950-01-01", "date_of_death": "1900-01-01"})
+>>> s.is_valid()
+False
+>>> s.errors
+{'non_field_errors': [ErrorDetail(string='Datum smrti ne može biti prije datuma rođenja.', code='invalid')]}
+```
+
+Greške iz `validate()` ne pripadaju jednom polju, pa se nalaze pod ključem `non_field_errors`. Kod djelomične izmjene (`PATCH`) u `data` su samo poslana polja, pa bi potpuna provjera nedostajuću vrijednost uzela iz `self.instance`.
+
+</details>
 
 ## Pogledi za API
 
@@ -276,10 +324,72 @@ Isto vrijedi za `authors` i `publishers`.
 
 ## Preglednik API-ja
 
-{: .zadatak }
-> Posjetite `http://127.0.0.1:8000/api/` u pregledniku. Kliknite na `books`, isprobajte pretragu `?search=` i poredak `?ordering=-publication_date`, otvorite detalje jedne knjige.
-
 DRF pri pristupu iz preglednika prikazuje HTML sučelje (engl. *browsable API*) s obrascima za slanje zahtjeva. Programi koji šalju zaglavlje `Accept: application/json` dobivaju čisti JSON. Isto možete vidjeti dodavanjem `?format=json` na adresu.
+
+{: .zadatak-title }
+> Zadatak 11.2 · Skupovi pogleda i dodatne radnje
+>
+> 1. Napravite `api/views.py` i `api/urls.py` iz primjera i posjetite `http://127.0.0.1:8000/api/`. Otvorite `books`, isprobajte pretragu `?search=` i poredak `?ordering=-publication_date`, otvorite detalje jedne knjige i pogledajte isti odgovor s `?format=json`.
+> 2. Dodajte na `PublisherViewSet` radnju koja vraća sve knjige izdavača (`/api/publishers/<pk>/books/`).
+> 3. Dodajte na `BookViewSet` radnju `recent` koja vraća pet najnovijih knjiga (`/api/books/recent/`). Radnja se ne odnosi na jednu knjigu, pa koristite `detail=False`.
+> 4. Napišite `AuthorDetailSerializer` koji uz podatke o autoru sadrži i ugniježđeni popis njegovih knjiga (`books = BookSerializer(many=True, read_only=True)`). Koristite ga samo za detalje autora tako da u `AuthorViewSet` nadjačate metodu `get_serializer_class()`. Naziv trenutne radnje nalazi se u `self.action` (`"list"`, `"retrieve"`, `"create"`...).
+
+<details class="rjesenje" markdown="block">
+<summary>Rješenje zadatka 11.2</summary>
+
+`api/serializers.py`
+{: .datoteka }
+
+``` python
+class AuthorDetailSerializer(AuthorSerializer):
+    books = BookSerializer(many=True, read_only=True)
+
+    class Meta(AuthorSerializer.Meta):
+        fields = AuthorSerializer.Meta.fields + ["books"]
+```
+
+`api/views.py`
+{: .datoteka }
+
+``` python
+from .serializers import AuthorDetailSerializer, AuthorSerializer, BookSerializer, PublisherSerializer
+
+
+class PublisherViewSet(viewsets.ModelViewSet):
+    queryset = Publisher.objects.all()
+    serializer_class = PublisherSerializer
+
+    @action(detail=True)
+    def books(self, request, pk=None):
+        publisher = self.get_object()
+        books = publisher.books.select_related("author", "publisher")
+        return Response(BookSerializer(books, many=True).data)
+
+
+class AuthorViewSet(viewsets.ModelViewSet):
+    queryset = Author.objects.all()
+    serializer_class = AuthorSerializer
+
+    def get_serializer_class(self):
+        if self.action == "retrieve":
+            return AuthorDetailSerializer
+        return super().get_serializer_class()
+
+    # ... radnja books ...
+
+
+class BookViewSet(viewsets.ModelViewSet):
+    # ...
+
+    @action(detail=False)
+    def recent(self, request):
+        books = self.get_queryset().order_by("-publication_date")[:5]
+        return Response(self.get_serializer(books, many=True).data)
+```
+
+Usmjerivač sam dodaje adrese `/api/publishers/<pk>/books/` i `/api/books/recent/`, a nove radnje vide se i u pregledniku API-ja pod gumbom *Extra Actions*. Za popis autora i dalje se koristi kraći `AuthorSerializer`, pa popis ne učitava knjige svih autora.
+
+</details>
 
 ## Ovlasti i autentifikacija
 
@@ -319,6 +429,77 @@ class PublisherViewSet(viewsets.ModelViewSet):
     serializer_class = PublisherSerializer
     permission_classes = [IsStaffOrReadOnly]
 ```
+
+Ako ovlasti ovise o radnji, pogled može nadjačati metodu `get_permissions()`:
+
+``` python
+from rest_framework.permissions import IsAdminUser
+
+
+class BookViewSet(viewsets.ModelViewSet):
+    # ...
+
+    def get_permissions(self):
+        if self.action == "destroy":
+            return [IsAdminUser()]
+        return super().get_permissions()
+```
+
+{: .zadatak-title }
+> Zadatak 11.3 · Ovlasti
+>
+> 1. Dodajte postavke `REST_FRAMEWORK` u `settings.py`. Odjavite se i u pregledniku API-ja provjerite da i dalje možete čitati knjige, ali ne i stvarati ih.
+> 2. Premjestite `IsStaffOrReadOnly` u datoteku `api/permissions.py` i primijenite je na izdavače i autore. Knjige neka i dalje smiju mijenjati svi prijavljeni korisnici, ali brisati samo korisnici s `is_staff`.
+> 3. U administratorskom sučelju stvorite korisnika koji nije `is_staff`, prijavite se njime na `/api-auth/login/` i provjerite: smije li stvoriti knjigu, autora, smije li obrisati knjigu?
+
+<details class="rjesenje" markdown="block">
+<summary>Rješenje zadatka 11.3</summary>
+
+`api/permissions.py`
+{: .datoteka }
+
+``` python
+from rest_framework import permissions
+
+
+class IsStaffOrReadOnly(permissions.BasePermission):
+    def has_permission(self, request, view):
+        if request.method in permissions.SAFE_METHODS:
+            return True
+        return request.user.is_staff
+```
+
+`api/views.py`
+{: .datoteka }
+
+``` python
+from rest_framework.permissions import IsAdminUser
+
+from .permissions import IsStaffOrReadOnly
+
+
+class PublisherViewSet(viewsets.ModelViewSet):
+    # ...
+    permission_classes = [IsStaffOrReadOnly]
+
+
+class AuthorViewSet(viewsets.ModelViewSet):
+    # ...
+    permission_classes = [IsStaffOrReadOnly]
+
+
+class BookViewSet(viewsets.ModelViewSet):
+    # ...
+
+    def get_permissions(self):
+        if self.action == "destroy":
+            return [IsAdminUser()]
+        return super().get_permissions()
+```
+
+`BookViewSet` nema vlastiti `permission_classes`, pa koristi zadanu `IsAuthenticatedOrReadOnly` iz postavki. Obični korisnik može stvoriti knjigu, ali pri stvaranju autora i brisanju knjige dobiva `403 Forbidden`. Klasa `IsAdminUser` unatoč imenu provjerava `is_staff`, a ne `is_superuser`.
+
+</details>
 
 ### Autentifikacija tokenom
 
@@ -366,11 +547,59 @@ $ curl -X DELETE http://127.0.0.1:8000/api/books/5/ \
 {: .napomena }
 > U Windows PowerShellu `curl` može biti zamjenski naziv za `Invoke-WebRequest`. Koristite `curl.exe` ili alate s grafičkim sučeljem poput Postmana ili Bruna, a za jednostavne provjere dovoljan je i preglednik API-ja.
 
-{: .zadatak }
-> - Bez tokena pokušajte stvoriti knjigu metodom `POST`. Koji statusni kod dobivate?
-> - Dobijte token za svog administratora i stvorite novu knjigu.
-> - Pošaljite knjigu s datumom izdanja u budućnosti i pročitajte odgovor.
-> - Izmijenite samo naslov knjige metodom `PATCH`.
+{: .zadatak-title }
+> Zadatak 11.4 · API iz terminala
+>
+> 1. Dodajte `rest_framework.authtoken` i adresu `api/token/`, pokrenite migracije i dohvatite popis knjiga naredbom `curl`. Koliko knjiga vraća jedan odgovor i gdje je adresa sljedeće stranice?
+> 2. Bez tokena pokušajte stvoriti knjigu metodom `POST`. Koji statusni kod dobivate?
+> 3. Dobijte token za svog administratora i stvorite novu knjigu.
+> 4. Pošaljite knjigu s datumom izdanja u budućnosti i pročitajte odgovor.
+> 5. Izmijenite samo naslov knjige metodom `PATCH`.
+
+<details class="rjesenje" markdown="block">
+<summary>Rješenje zadatka 11.4</summary>
+
+Zbog postavke `PAGE_SIZE` odgovor sadrži najviše 10 knjiga, a popis je omotan u rječnik s ključevima `count`, `next`, `previous` i `results`:
+
+``` shell
+$ curl http://127.0.0.1:8000/api/books/
+{"count":42,"next":"http://127.0.0.1:8000/api/books/?page=2","previous":null,"results":[...]}
+```
+
+Bez tokena:
+
+``` shell
+$ curl -i -X POST http://127.0.0.1:8000/api/books/ \
+    -H "Content-Type: application/json" \
+    -d '{"title": "Nova knjiga", "author": 1, "publication_date": "2024-05-01"}'
+HTTP/1.1 403 Forbidden
+{"detail":"Authentication credentials were not provided."}
+```
+
+Dobivamo `403`, a ne `401`, jer je prva klasa u `DEFAULT_AUTHENTICATION_CLASSES` `SessionAuthentication`, koja ne šalje zaglavlje `WWW-Authenticate`. Kada bi `TokenAuthentication` bila prva, odgovor bi bio `401 Unauthorized`.
+
+Datum u budućnosti (uz token):
+
+``` shell
+$ curl -X POST http://127.0.0.1:8000/api/books/ \
+    -H "Authorization: Token <token>" \
+    -H "Content-Type: application/json" \
+    -d '{"title": "Iz budućnosti", "author": 1, "publication_date": "2100-01-01"}'
+{"publication_date":["Datum izdanja ne može biti u budućnosti."]}
+```
+
+Djelomična izmjena:
+
+``` shell
+$ curl -X PATCH http://127.0.0.1:8000/api/books/5/ \
+    -H "Authorization: Token <token>" \
+    -H "Content-Type: application/json" \
+    -d '{"title": "Novi naslov"}'
+```
+
+Metoda `PUT` s istim tijelom vratila bi `400` jer očekuje sva obavezna polja (`author`, `publication_date`).
+
+</details>
 
 ## Dokumentacija i ostale teme
 
@@ -378,11 +607,3 @@ $ curl -X DELETE http://127.0.0.1:8000/api/books/5/ \
 - **CORS**: ako se API poziva iz JavaScripta s druge domene (npr. React aplikacija na `localhost:5173`), preglednik to blokira dok poslužitelj izričito ne dopusti. Za to se koristi paket `django-cors-headers`.
 - **Filtriranje po poljima**: paket `django-filter` omogućuje upite poput `/api/books/?author=3&publisher=2`.
 - **Verzioniranje**: kada se API mijenja na nekompatibilan način, uvodi se nova verzija, npr. `/api/v2/`.
-
-## Zadaci za vježbu
-
-{: .zadatak }
-> - Dodajte `@action` na `PublisherViewSet` koja vraća sve knjige izdavača (`/api/publishers/<pk>/books/`).
-> - Dodajte na `BookViewSet` radnju `recent` (`detail=False`) koja vraća 5 najnovijih knjiga.
-> - Napišite `AuthorDetailSerializer` koji uz podatke o autoru sadrži i ugniježđeni popis njegovih knjiga (`books = BookSerializer(many=True, read_only=True)`) i koristite ga samo za detalje autora (nadjačajte `get_serializer_class()`).
-> - Dopustite izmjene autora samo korisnicima s `is_staff`, a izmjene knjiga svim prijavljenim korisnicima.
